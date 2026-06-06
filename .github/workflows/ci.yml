@@ -1,0 +1,52 @@
+name: E-Commerce MLOps CI Pipeline
+
+on:
+  push:
+    branches: [ main ] # Menjalankan otomatisasi setiap Anda push ke branch main
+
+jobs:
+  mlops-ci:
+    runs-on: ubuntu-latest
+
+    steps:
+    # Ambil kode dari repositori
+    - name: Checkout Code
+      uses: actions/checkout@v3
+
+    # Siapkan Python di komputer cloud GitHub
+    - name: Set up Python 3.10
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    # Install requirement paket
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install mlflow scikit-learn pandas
+
+    # Uji coba jalankan MLflow project di cloud
+    - name: Run MLflow Project
+      run: |
+        cd MLProject
+        mlflow run . --env-manager local --param-list n_estimators=150 --param-list max_depth=12
+
+    # Login ke Docker Hub secara aman menggunakan brankas secret
+    - name: Login to Docker Hub
+      uses: docker/login-action@v2
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+    # Build sistem Anda menjadi container Docker lalu upload ke internet
+    - name: Build and Push Docker Image
+      run: |
+        docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/ecommerce-purchasing-ci:latest -f MLProject/Dockerfile MLProject/
+        docker push ${{ secrets.DOCKERHUB_USERNAME }}/ecommerce-purchasing-ci:latest
+
+    # Pengganti Google Drive: Simpan hasil model ke sistem internal GitHub Artifacts
+    - name: Upload Artifacts to GitHub
+      uses: actions/upload-artifact@v3
+      with:
+        name: trained-model-artifacts
+        path: MLProject/mlruns/
