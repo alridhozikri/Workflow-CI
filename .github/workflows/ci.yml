@@ -33,9 +33,9 @@ jobs:
 
     - name: Get latest MLflow run_id
       run: |
-        echo "Fetch run ID completed."
+        cd MLProject
+        python -c "import mlflow; print('Latest Run ID:', mlflow.search_runs().iloc[0]['run_id'] if not mlflow.search_runs().empty else 'No runs found')"
 
-    # Docker deployment
     - name: Login to Docker Hub
       uses: docker/login-action@v2
       with:
@@ -44,10 +44,10 @@ jobs:
 
     - name: Build and Push Docker Image
       run: |
-        docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/ecommerce-purchasing-ci:latest -f MLProject/Dockerfile MLProject/
+        cd MLProject
+        docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/ecommerce-purchasing-ci:latest .
         docker push ${{ secrets.DOCKERHUB_USERNAME }}/ecommerce-purchasing-ci:latest
 
-    # Export artifact
     - name: Upload Artifacts to GitHub
       uses: actions/upload-artifact@v3
       with:
